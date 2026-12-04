@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: 0BSD
+// SPDX-License-Identifier: Apache-2.0
 module nqsv.extended
 import "../parser/parser.noqeri"
 import "../schema/schema.noqeri"

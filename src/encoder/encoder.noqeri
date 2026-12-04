@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: 0BSD
+// SPDX-License-Identifier: Apache-2.0
 module nqsv.encoder
 import "../decoder/decoder.noqeri"
 export function nqsv_encode_field(data: []u8, size: usize, sep: u8, boundary: u8, quotes: bool, force: bool, output: []u8, offset: usize): isize {

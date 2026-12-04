@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Benchmark actual compiler CLI validation; includes startup, I/O and interpretation."""
 import argparse, json, pathlib, platform, statistics, subprocess, tempfile, time
 p=argparse.ArgumentParser()

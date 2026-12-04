@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: 0BSD
+// SPDX-License-Identifier: Apache-2.0
 module nqsv.config
 export function nqsv_version_patch(): int { return 1 }
 export function nqsv_separator_valid(s: u8, r: u8): bool {

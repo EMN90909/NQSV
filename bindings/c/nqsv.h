@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: 0BSD */
+/* SPDX-License-Identifier: Apache-2.0 */
 #ifndef NQSV_H
 #define NQSV_H
 int nqsv_validate_file(const char *compiler, const char *path);

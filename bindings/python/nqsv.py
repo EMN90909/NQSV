@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: 0BSD
+# SPDX-License-Identifier: Apache-2.0
 import subprocess
 def validate(path, compiler="noqeri"):
     subprocess.run([compiler, "nqsv-check", str(path)], check=True)
