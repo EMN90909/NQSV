@@ -47,3 +47,5 @@ Automatic NQSV validation and conversion accept omitted trailing cells after a c
 
 ## Parser performance
 The ASCII fast path validates the header once and counts data-row fields without allocating field arrays per row or decoding values. Quotes, non-ASCII and CR trigger the reference parser. Use `python3 benchmarks/batch.py /path/to/noqeri benchmarks/batch.noqeri` to compare equivalent AOT builds on 327,660 rows (1.25 MiB of repeated scans); the harness verifies the row count and reports five-run median throughput and executable size.
+
+Compact conversion with `--bool-column=N` always retains the explicitly selected Boolean column; suffix compression begins after it.
