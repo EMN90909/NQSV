@@ -44,3 +44,6 @@ noqeri nqsv-convert csv nqsv expanded.csv compact.nqsv --bool-column=3 --compact
 ```
 
 Automatic NQSV validation and conversion accept omitted trailing cells after a complete first row. CSV/TSV remain rectangular. The strict `nqsv_check` API remains available. `--bool-column=N` explicitly selects a one-based Boolean column: NQSV uses 1/0 and CSV/TSV use true/false; other values remain lexical strings. `--compact` omits only an unchanged trailing suffix in NQSV output, leaving at least one cell per record. Conversion without the Boolean flag does not infer types. Quoted empty values are explicit, not inherited. Current CLI limits: 1 MiB input, 2 MiB output, 1024 columns, 64 KiB field decoding; multiline CSV is unsupported.
+
+## Parser performance
+The ASCII fast path validates the header once and counts data-row fields without allocating field arrays per row or decoding values. Quotes, non-ASCII and CR trigger the reference parser. Use `python3 benchmarks/batch.py /path/to/noqeri benchmarks/batch.noqeri` to compare equivalent AOT builds on 327,660 rows (1.25 MiB of repeated scans); the harness verifies the row count and reports five-run median throughput and executable size.
