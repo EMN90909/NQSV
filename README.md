@@ -15,3 +15,5 @@ noqeri nqsv-convert csv nqsv basic.csv roundtrip.nqsv
 The test program prints 0 on success. Native callers supply byte slices, capacities and profile flags; negative results indicate errors. The CLI enables quotes and uses string columns for conversion. Numeric tokens are validated lexically, not materialized as binary64. Current native conversion rejects multiline fields, nonrectangular rows and capacity overflow. The index provides byte offsets; callers own previous-row spans. Serialized sidecars, automatic parallel orchestration and the full typed conversion CLI remain unimplemented in the native port. SHA-256 requires the compiler crypto ABI. See SPEC.md.
 
 Specification CC0-1.0 (LICENSE-SPEC); source and bindings 0BSD (LICENSE).
+
+The native extended profile is synchronized with the compiler library. `nqsv_check_auto` selects an exact unquoted initial `@schema` directive; the legacy `nqsv_check` API is unchanged. Extended float schemas, packed files and typed conversion are not supported by this native CLI. Run `python3 benchmarks/cli.py /path/to/noqeri` for measured end-to-end validation latency and throughput.

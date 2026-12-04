@@ -11,7 +11,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: EMN90909/Noqeri
-          ref: main
+          ref: 3f1e0610d91332cee190e755f854801140c43dcc
           path: compiler
       - run: cmake -S compiler -B compiler/build-nqsv -DCMAKE_BUILD_TYPE=Release -DNOQERI_GRAPHICS_PORTABLE_BUILD=ON -DNOQERI_WEB_SQL_DRIVERS=OFF
       - run: cmake --build compiler/build-nqsv --target noqeri --parallel 2
@@ -26,6 +26,14 @@ jobs:
           "$BIN" check /tmp/nqsv.nqsv
           printf 'a b\n1\n' > /tmp/bad.nqsv
           if "$BIN" check /tmp/bad.nqsv; then exit 1; fi
+          "$BIN" check tests/parser_regressions.noqeri
+          test "$("$BIN" run tests/parser_regressions.noqeri -O0)" = 0
+          test "$("$BIN" run tests/extended.noqeri -O0)" = 0
+          printf '@schema id:u8 name:str\n1 Alice\n' > /tmp/typed.nqsv
+          "$BIN" check /tmp/typed.nqsv
+          printf '@schema id:u8\n256\n' > /tmp/typed-bad.nqsv
+          if "$BIN" check /tmp/typed-bad.nqsv; then exit 1; fi
+          python3 benchmarks/cli.py "$BIN" --repeats 3
       - run: |
           python3 -m py_compile bindings/python/nqsv.py
           cc -Wall -Wextra -Werror -c bindings/c/nqsv.c -o /tmp/nqsv.o
