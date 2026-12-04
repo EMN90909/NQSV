@@ -42,7 +42,7 @@ function decodeRow(raw,c,p,prev){const a=tokens(raw,p);if(a.length>c.length||(a.
 function *read(chunks,input={}){const p=profile(input);let c=p.columns,prev=null,started=false;if(!p.header){checkSchema(c,p);yield [...c];started=true;}for(const raw of records(chunks,p)){if(!started){c=columns(tokens(raw,p).map(x=>x[0]));checkSchema(c,p);yield [...c];started=true;continue;}prev=decodeRow(raw,c,p,prev);yield [...prev];}if(!started)throw Error("Missing header");}
 
 function encodeCell(v,type,p,header=false){
- let s,force=false;if(header)s=v;else if(v===null){if(!p.nulls)throw Error("Null disabled");return "null";}else if(typeof v==="string"){s=v;force=type!=="string"||(p.nulls&&v==="null");}else if(type==="bool"&&typeof v==="boolean")s=p.bool01?(v?"1":"0"):String(v);else if(typeof v==="number"&&((type==="int"&&Number.isSafeInteger(v))||(type==="float"&&Number.isFinite(v))))s=Object.is(v,-0)?"-0":String(v);else throw Error("Value does not match column type");
+ let s,force=false;if(header)s=v;else if(v===null){if(!p.nulls)throw Error("Null disabled");s="null";}else if(typeof v==="string"){s=v;force=type!=="string"||(p.nulls&&v==="null");}else if(type==="bool"&&typeof v==="boolean")s=p.bool01?(v?"1":"0"):String(v);else if(typeof v==="number"&&((type==="int"&&Number.isSafeInteger(v))||(type==="float"&&Number.isFinite(v))))s=Object.is(v,-0)?"-0":String(v);else throw Error("Value does not match column type");
  if(/[\r\n]/.test(s)||s.includes(p.records))throw Error("Embedded record boundary");
  if(!s||s.includes(p.separator)||force||(p.quotes&&s.includes('"'))){if(!p.quotes||(!header&&typeof v!=="string"))throw Error("Value requires unsupported quoting");return '"'+s.replaceAll('"','""')+'"';}return s;
 }

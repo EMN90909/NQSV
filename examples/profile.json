@@ -1,0 +1,8 @@
+{
+  "inherit": true,
+  "bool01": true,
+  "types": {
+    "id": "int",
+    "active": "bool"
+  }
+}
