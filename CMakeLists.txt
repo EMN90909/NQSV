@@ -19,3 +19,18 @@ if(NQSV_STATIC AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
   target_link_options(nqsv PRIVATE -static)
 endif()
 install(TARGETS nqsv RUNTIME DESTINATION bin)
+
+set(NQSV_COMPILER "" CACHE FILEPATH "Optional Noqeri compiler for linked safe-mode AOT kernel")
+if(NQSV_COMPILER)
+  if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    message(FATAL_ERROR "NQSV AOT ThinLTO object requires compatible clang++ and LLD")
+  endif()
+  set(NQSV_AOT_OBJECT "${CMAKE_CURRENT_BINARY_DIR}/nqsv-aot.o")
+  file(GLOB_RECURSE NQSV_NOQERI_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.noqeri" "${CMAKE_CURRENT_SOURCE_DIR}/tools/*.noqeri")
+  add_custom_command(OUTPUT "${NQSV_AOT_OBJECT}"
+    COMMAND "${CMAKE_COMMAND}" -E env NOQERI_EXTERNAL_MAIN=1 "${NQSV_COMPILER}" build "${CMAKE_CURRENT_SOURCE_DIR}/native/aot.noqeri" "${NQSV_AOT_OBJECT}" --safe -O3 --backend=llvm --thinlto --target native
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/native/aot.noqeri" ${NQSV_NOQERI_SOURCES} "${NQSV_COMPILER}" VERBATIM)
+  set_source_files_properties("${NQSV_AOT_OBJECT}" PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
+  target_sources(nqsv PRIVATE "${NQSV_AOT_OBJECT}")
+  target_compile_definitions(nqsv PRIVATE NQSV_LINK_AOT=1)
+endif()
