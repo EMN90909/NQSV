@@ -8,3 +8,7 @@
 
 ## 0.1.0
 JavaScript reference implementation.
+
+## Unreleased
+- Compact suffix inheritance in CLI validation and conversion; explicit Boolean column conversion and optional suffix compression.
+- CSV/TSV validation, exact round-trip fixtures, Apache-2.0 licensing for new distributions.

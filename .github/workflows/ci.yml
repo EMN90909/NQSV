@@ -11,13 +11,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: EMN90909/Noqeri
-          ref: 3f1e0610d91332cee190e755f854801140c43dcc
+          ref: 28f0db03e3f10bc8f730b8a4be3f8f29ddbd54a3
           path: compiler
       - run: cmake -S compiler -B compiler/build-nqsv -DCMAKE_BUILD_TYPE=Release -DNOQERI_GRAPHICS_PORTABLE_BUILD=ON -DNOQERI_WEB_SQL_DRIVERS=OFF
       - run: cmake --build compiler/build-nqsv --target noqeri --parallel 2
       - run: |
           set -euo pipefail
           BIN=compiler/build-nqsv/noqeri
+          export NOQERI_STDLIB_ROOT="$PWD/compiler/Lib"
           "$BIN" check tests/conformance.noqeri
           test "$("$BIN" run tests/conformance.noqeri -O0)" = 0
           "$BIN" nqsv-check examples/basic.nqsv
@@ -33,6 +34,14 @@ jobs:
           "$BIN" check /tmp/typed.nqsv
           printf '@schema id:u8\n256\n' > /tmp/typed-bad.nqsv
           if "$BIN" check /tmp/typed-bad.nqsv; then exit 1; fi
+          "$BIN" check tests/compact.noqeri
+          test "$("$BIN" run tests/compact.noqeri -O0)" = 0
+          "$BIN" check examples/compact.nqsv
+          "$BIN" check examples/expanded.csv
+          "$BIN" nqsv-convert nqsv csv examples/compact.nqsv /tmp/expanded.csv --bool-column=3
+          cmp examples/expanded.csv /tmp/expanded.csv
+          "$BIN" nqsv-convert csv nqsv /tmp/expanded.csv /tmp/compact.nqsv --bool-column=3 --compact
+          cmp examples/compact.nqsv /tmp/compact.nqsv
           python3 benchmarks/cli.py "$BIN" --repeats 3
       - run: |
           python3 -m py_compile bindings/python/nqsv.py

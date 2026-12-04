@@ -12,8 +12,35 @@ noqeri nqsv-convert nqsv csv examples/basic.nqsv basic.csv
 noqeri nqsv-convert csv nqsv basic.csv roundtrip.nqsv
 ```
 
-The test program prints 0 on success. Native callers supply byte slices, capacities and profile flags; negative results indicate errors. The CLI enables quotes and uses string columns for conversion. Numeric tokens are validated lexically, not materialized as binary64. Current native conversion rejects multiline fields, nonrectangular rows and capacity overflow. The index provides byte offsets; callers own previous-row spans. Serialized sidecars, automatic parallel orchestration and the full typed conversion CLI remain unimplemented in the native port. SHA-256 requires the compiler crypto ABI. See SPEC.md.
+The test program prints 0 on success. Native callers supply byte slices, capacities and profile flags; negative results indicate errors. The CLI enables quotes and uses string columns for conversion. Numeric tokens are validated lexically, not materialized as binary64. Current native conversion rejects multiline fields, incomplete first rows, ragged CSV/TSV and capacity overflow. The index provides byte offsets; callers own previous-row spans. Serialized sidecars, automatic parallel orchestration and the full typed conversion CLI remain unimplemented in the native port. SHA-256 requires the compiler crypto ABI. See SPEC.md.
 
-Specification CC0-1.0 (LICENSE-SPEC); source and bindings 0BSD (LICENSE).
+Source, bindings and new specification revisions: Apache-2.0 (LICENSE). Prior 0BSD source and CC0 specification grants remain available in LICENSE-0BSD and LICENSE-SPEC.
 
 The native extended profile is synchronized with the compiler library. `nqsv_check_auto` selects an exact unquoted initial `@schema` directive; the legacy `nqsv_check` API is unchanged. Extended float schemas, packed files and typed conversion are not supported by this native CLI. Run `python3 benchmarks/cli.py /path/to/noqeri` for measured end-to-end validation latency and throughput.
+
+## Compact NQSV and CSV
+
+```text
+id name active country
+1 James 1 Kenya
+2 John 1
+3 Mary 0
+4 Jane 1
+```
+
+```csv
+id,name,active,country
+1,James,true,Kenya
+2,John,true,Kenya
+3,Mary,false,Kenya
+4,Jane,true,Kenya
+```
+
+```sh
+noqeri check examples/compact.nqsv
+noqeri check examples/expanded.csv
+noqeri nqsv-convert nqsv csv examples/compact.nqsv expanded.csv --bool-column=3
+noqeri nqsv-convert csv nqsv expanded.csv compact.nqsv --bool-column=3 --compact
+```
+
+Automatic NQSV validation and conversion accept omitted trailing cells after a complete first row. CSV/TSV remain rectangular. The strict `nqsv_check` API remains available. `--bool-column=N` explicitly selects a one-based Boolean column: NQSV uses 1/0 and CSV/TSV use true/false; other values remain lexical strings. `--compact` omits only an unchanged trailing suffix in NQSV output, leaving at least one cell per record. Conversion without the Boolean flag does not infer types. Quoted empty values are explicit, not inherited. Current CLI limits: 1 MiB input, 2 MiB output, 1024 columns, 64 KiB field decoding; multiline CSV is unsupported.
