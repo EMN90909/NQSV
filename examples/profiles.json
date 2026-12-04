@@ -1,0 +1,26 @@
+{
+  "basic": {
+    "quotes": true
+  },
+  "typed": {
+    "quotes": true,
+    "bool01": true,
+    "types": {
+      "id": "int",
+      "active": "bool",
+      "score": "float"
+    }
+  },
+  "inheritance": {
+    "quotes": true,
+    "inherit": true,
+    "bool01": true,
+    "types": {
+      "id": "int",
+      "active": "bool"
+    }
+  },
+  "dataset": {
+    "quotes": true
+  }
+}

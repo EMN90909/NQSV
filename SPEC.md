@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
-# NQSV format specification — v0.1 draft
+# NQSV format specification — v0.1.1 draft
 
 ## Scope and core
 NQSV is a UTF-8 tabular text data format with extension .nqsv. There is no required metadata preamble. Default field separator is ASCII space (runs collapse; outer spaces are ignored); default record separator accepts LF or CRLF. A header is required unless an external schema supplies column names. Names are unique and nonempty. A header-only file is valid; a headerless empty file is valid. Blank records, excess cells and missing first-row cells are invalid. One final terminator is allowed. No embedded CR/LF or configured record separator in cells, even inside quotes.
@@ -27,4 +27,7 @@ A .nqsv.idx JSON sidecar records profile, file identity, column names, header ch
 Workers process independent indexed blocks and merge in original order. No sidecar bytes are required in the NQSV payload. Standalone writers may emit a full row every K rows (K configurable); full rows do not detect corruption. Default index interval: 4096.
 
 ## Status
-Draft v0.1, reference API and sidecar syntax may evolve. No claim of general savings or performance superiority. This specification is dedicated under CC0-1.0.
+Draft v0.1.1, reference API and sidecar syntax may evolve. No claim of general savings or performance superiority. This specification is dedicated under CC0-1.0.
+
+## Native reference implementation (0.1.1)
+This implementation currently validates lexical numeric tokens rather than materializing binary64 values. It supports ASCII field/record separators, caller-owned buffers and byte-offset checkpoints. The v1 serialized sidecar, automatic parallel orchestration, and general typed converter are not yet implemented in the native port. The CLI enables quotes explicitly for string conversion. JSON examples describe profiles; native callers pass explicit flags and types.

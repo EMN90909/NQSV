@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: 0BSD
+import "../bindings/noqeri/nqsv.noqeri"
+function benchmark(): int {
+ let data: [u8; 30] = [105 as u8,100 as u8,32 as u8,110 as u8,97 as u8,109 as u8,101 as u8,10 as u8,49 as u8,32 as u8,74 as u8,97 as u8,109 as u8,101 as u8,115 as u8,10 as u8,50 as u8,32 as u8,77 as u8,97 as u8,114 as u8,121 as u8,10 as u8,51 as u8,32 as u8,75 as u8,101 as u8,110 as u8,121 as u8,97 as u8]
+ let i: int=0
+ let total: int=0
+ while i<10000 { total=total+nqsv_check(slice(data)) as int i=i+1 }
+ return total
+}
+print(benchmark())
