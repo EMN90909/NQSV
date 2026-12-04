@@ -11,7 +11,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: EMN90909/Noqeri
-          ref: bf95a41cf28ec3c06ab0f836c963a7579d125d90
+          ref: 513ce4543c68f20a988253975702436b09c7ce84
           path: compiler
       - run: cmake -S compiler -B compiler/build-nqsv -DCMAKE_BUILD_TYPE=Release -DNOQERI_GRAPHICS_PORTABLE_BUILD=ON -DNOQERI_WEB_SQL_DRIVERS=OFF
       - run: cmake --build compiler/build-nqsv --target noqeri --parallel 2
@@ -47,6 +47,8 @@ jobs:
           cmp examples/compact.nqsv /tmp/compact.nqsv
           python3 benchmarks/cli.py "$BIN" --repeats 3
           python3 benchmarks/batch.py "$BIN" benchmarks/batch.noqeri
+          "$BIN" build-exe tests/typed_aot.noqeri /tmp/typed-aot --safe -O3 --backend=llvm --thinlto --static --target native
+          test "$(/tmp/typed-aot)" = 0
       - run: |
           python3 -m py_compile bindings/python/nqsv.py
           cc -Wall -Wextra -Werror -c bindings/c/nqsv.c -o /tmp/nqsv.o
@@ -63,7 +65,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: EMN90909/Noqeri
-          ref: bf95a41cf28ec3c06ab0f836c963a7579d125d90
+          ref: 513ce4543c68f20a988253975702436b09c7ce84
           path: compiler
       - run: |
           cmake -S . -B native-build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++ -DNOQERI_ROOT="$PWD/compiler" -DNQSV_STATIC=ON
@@ -75,3 +77,11 @@ jobs:
           clang++ -std=c++17 -O3 -pthread -DNQSV_USE_COMPUTE=1 -Inative/include -Icompiler/Include tests/native_accel.cpp compiler/Runtime/native/compute_runtime.cpp -o /tmp/native-test
           /tmp/native-test /tmp/million.nqsv
           native-build/nqsv check /tmp/million.nqsv
+          native-build/nqsv checksum /tmp/million.nqsv
+          clang++ -std=c++17 -O2 -pthread -DNQSV_USE_COMPUTE=1 -Inative/include -Icompiler/Include tests/materialize.cpp compiler/Runtime/native/compute_runtime.cpp -o /tmp/materialize-test
+          /tmp/materialize-test
+          native-build/nqsv convert nqsv csv examples/compact.nqsv /tmp/native-expanded.csv --bool-column=3
+          cmp /tmp/native-expanded.csv examples/expanded.csv
+          stat -c 'NQSV_BINARY_BYTES=%s' native-build/nqsv
+          cp native-build/nqsv /tmp/stripped-nqsv && strip /tmp/stripped-nqsv
+          stat -c 'NQSV_STRIPPED_BYTES=%s' /tmp/stripped-nqsv
