@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: 0BSD
+// SPDX-License-Identifier: Apache-2.0
 use std::{io, path::Path, process::Command};
 pub fn validate(compiler: &Path, path: &Path) -> io::Result<()> {
     let status = Command::new(compiler).arg("nqsv-check").arg(path).status()?;

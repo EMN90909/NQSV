@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: 0BSD
+// SPDX-License-Identifier: Apache-2.0
 module nqsv.indexing
 import "../parser/parser.noqeri"
 export function nqsv_index_offsets(data: []u8, boundary: u8, header: bool, every: usize, offsets: []usize): isize {

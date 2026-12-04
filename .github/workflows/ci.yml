@@ -11,13 +11,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: EMN90909/Noqeri
-          ref: main
+          ref: 3d234b727b491c3828c1e9af72ba21cb47479a75
           path: compiler
       - run: cmake -S compiler -B compiler/build-nqsv -DCMAKE_BUILD_TYPE=Release -DNOQERI_GRAPHICS_PORTABLE_BUILD=ON -DNOQERI_WEB_SQL_DRIVERS=OFF
       - run: cmake --build compiler/build-nqsv --target noqeri --parallel 2
       - run: |
           set -euo pipefail
           BIN=compiler/build-nqsv/noqeri
+          export NOQERI_STDLIB_ROOT="$PWD/compiler/Lib"
           "$BIN" check tests/conformance.noqeri
           test "$("$BIN" run tests/conformance.noqeri -O0)" = 0
           "$BIN" nqsv-check examples/basic.nqsv
@@ -26,7 +27,67 @@ jobs:
           "$BIN" check /tmp/nqsv.nqsv
           printf 'a b\n1\n' > /tmp/bad.nqsv
           if "$BIN" check /tmp/bad.nqsv; then exit 1; fi
+          "$BIN" check tests/parser_regressions.noqeri
+          test "$("$BIN" run tests/parser_regressions.noqeri -O0)" = 0
+          test "$("$BIN" run tests/extended.noqeri -O0)" = 0
+          printf '@schema id:u8 name:str\n1 Alice\n' > /tmp/typed.nqsv
+          "$BIN" check /tmp/typed.nqsv
+          printf '@schema id:u8\n256\n' > /tmp/typed-bad.nqsv
+          if "$BIN" check /tmp/typed-bad.nqsv; then exit 1; fi
+          "$BIN" check tests/compact.noqeri
+          "$BIN" run tests/fast.noqeri -O0 | tee /tmp/fast-result
+          test "$(cat /tmp/fast-result)" = 0
+          "$BIN" run tests/compact.noqeri -O0 | tee /tmp/compact-result
+          test "$(cat /tmp/compact-result)" = 0
+          "$BIN" check examples/compact.nqsv
+          "$BIN" check examples/expanded.csv
+          "$BIN" nqsv-convert nqsv csv examples/compact.nqsv /tmp/expanded.csv --bool-column=3
+          cmp examples/expanded.csv /tmp/expanded.csv
+          "$BIN" nqsv-convert csv nqsv /tmp/expanded.csv /tmp/compact.nqsv --bool-column=3 --compact
+          cmp examples/compact.nqsv /tmp/compact.nqsv
+          python3 benchmarks/cli.py "$BIN" --repeats 3
+          python3 benchmarks/batch.py "$BIN" benchmarks/batch.noqeri
+          "$BIN" build-exe tests/typed_aot.noqeri /tmp/typed-aot --safe -O3 --backend=llvm --thinlto --static --target native
+          test "$(/tmp/typed-aot)" = 0
+          NOQERI_EXTERNAL_MAIN=1 "$BIN" build native/aot.noqeri /tmp/nqsv-kernel.o --safe -O3 --backend=llvm --thinlto --target native
+          clang++ -O3 -flto=thin -fuse-ld=lld -static tests/aot_abi.cpp /tmp/nqsv-kernel.o -o /tmp/nqsv-aot-test
+          /tmp/nqsv-aot-test
+          cmake -S . -B native-aot-build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++ -DNOQERI_ROOT="$PWD/compiler" -DNQSV_COMPILER="$PWD/$BIN"
+          cmake --build native-aot-build --parallel 2
+          native-aot-build/nqsv check-aot examples/compact.nqsv
       - run: |
           python3 -m py_compile bindings/python/nqsv.py
           cc -Wall -Wextra -Werror -c bindings/c/nqsv.c -o /tmp/nqsv.o
           rustc --crate-type lib bindings/rust/lib.rs -o /tmp/libnqsv.rlib
+  native-acceleration:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: EMN90909/Noqeri
+          ref: 3d234b727b491c3828c1e9af72ba21cb47479a75
+          path: compiler
+      - run: |
+          cmake -S . -B native-build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++ -DNOQERI_ROOT="$PWD/compiler" -DNQSV_STATIC=ON
+          cmake --build native-build --parallel 2
+          native-build/nqsv check examples/compact.nqsv
+          native-build/nqsv check examples/expanded.csv
+          file native-build/nqsv
+          ls -l native-build/nqsv
+          clang++ -std=c++17 -O3 -pthread -DNQSV_USE_COMPUTE=1 -Inative/include -Icompiler/Include tests/native_accel.cpp compiler/Runtime/native/compute_runtime.cpp -o /tmp/native-test
+          /tmp/native-test /tmp/million.nqsv
+          native-build/nqsv check /tmp/million.nqsv
+          native-build/nqsv checksum /tmp/million.nqsv
+          clang++ -std=c++17 -O2 -pthread -DNQSV_USE_COMPUTE=1 -Inative/include -Icompiler/Include tests/materialize.cpp compiler/Runtime/native/compute_runtime.cpp -o /tmp/materialize-test
+          /tmp/materialize-test
+          native-build/nqsv convert nqsv csv examples/compact.nqsv /tmp/native-expanded.csv --bool-column=3
+          cmp /tmp/native-expanded.csv examples/expanded.csv
+          stat -c 'NQSV_BINARY_BYTES=%s' native-build/nqsv
+          cp native-build/nqsv /tmp/stripped-nqsv && strip /tmp/stripped-nqsv
+          stat -c 'NQSV_STRIPPED_BYTES=%s' /tmp/stripped-nqsv

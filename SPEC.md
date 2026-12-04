@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: CC0-1.0 -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 # NQSV format specification — v0.1.1 draft
 
 ## Scope and core
@@ -27,7 +27,34 @@ A .nqsv.idx JSON sidecar records profile, file identity, column names, header ch
 Workers process independent indexed blocks and merge in original order. No sidecar bytes are required in the NQSV payload. Standalone writers may emit a full row every K rows (K configurable); full rows do not detect corruption. Default index interval: 4096.
 
 ## Status
-Draft v0.1.1, reference API and sidecar syntax may evolve. No claim of general savings or performance superiority. This specification is dedicated under CC0-1.0.
+Draft v0.1.1, reference API and sidecar syntax may evolve. No claim of general savings or performance superiority. New revisions are licensed under Apache-2.0; earlier CC0-1.0 dedications remain unaffected.
 
 ## Native reference implementation (0.1.1)
 This implementation currently validates lexical numeric tokens rather than materializing binary64 values. It supports ASCII field/record separators, caller-owned buffers and byte-offset checkpoints. The v1 serialized sidecar, automatic parallel orchestration, and general typed converter are not yet implemented in the native port. The CLI enables quotes explicitly for string conversion. JSON examples describe profiles; native callers pass explicit flags and types.
+
+## Compact NQSV and CSV
+
+```text
+id name active country
+1 James 1 Kenya
+2 John 1
+3 Mary 0
+4 Jane 1
+```
+
+```csv
+id,name,active,country
+1,James,true,Kenya
+2,John,true,Kenya
+3,Mary,false,Kenya
+4,Jane,true,Kenya
+```
+
+```sh
+noqeri check examples/compact.nqsv
+noqeri check examples/expanded.csv
+noqeri nqsv-convert nqsv csv examples/compact.nqsv expanded.csv --bool-column=3
+noqeri nqsv-convert csv nqsv expanded.csv compact.nqsv --bool-column=3 --compact
+```
+
+Automatic NQSV validation and conversion accept omitted trailing cells after a complete first row. CSV/TSV remain rectangular. The strict `nqsv_check` API remains available. `--bool-column=N` explicitly selects a one-based Boolean column: NQSV uses 1/0 and CSV/TSV use true/false; other values remain lexical strings. `--compact` omits only an unchanged trailing suffix in NQSV output, leaving at least one cell per record. Conversion without the Boolean flag does not infer types. Quoted empty values are explicit, not inherited. Current CLI limits: 1 MiB input, 2 MiB output, 1024 columns, 64 KiB field decoding; multiline CSV is unsupported.
