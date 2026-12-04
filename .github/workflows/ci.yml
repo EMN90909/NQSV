@@ -11,7 +11,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: EMN90909/Noqeri
-          ref: 6facaa4a06290ede5ec6d2eff30591e4a40f0289
+          ref: 904bff730b93119b8568dd7b382b7ded6d587441
           path: compiler
       - run: cmake -S compiler -B compiler/build-nqsv -DCMAKE_BUILD_TYPE=Release -DNOQERI_GRAPHICS_PORTABLE_BUILD=ON -DNOQERI_WEB_SQL_DRIVERS=OFF
       - run: cmake --build compiler/build-nqsv --target noqeri --parallel 2
@@ -63,7 +63,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: EMN90909/Noqeri
-          ref: 6facaa4a06290ede5ec6d2eff30591e4a40f0289
+          ref: 904bff730b93119b8568dd7b382b7ded6d587441
           path: compiler
       - run: |
           cmake -S . -B native-build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++ -DNOQERI_ROOT="$PWD/compiler" -DNQSV_STATIC=ON
