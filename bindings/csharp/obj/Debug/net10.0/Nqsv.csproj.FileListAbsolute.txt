@@ -1,0 +1,15 @@
+/home/antigravity/EMN90909/NQSV/bindings/csharp/obj/Debug/net10.0/Nqsv.GeneratedMSBuildEditorConfig.editorconfig
+/home/antigravity/EMN90909/NQSV/bindings/csharp/obj/Debug/net10.0/Nqsv.AssemblyInfoInputs.cache
+/home/antigravity/EMN90909/NQSV/bindings/csharp/obj/Debug/net10.0/Nqsv.AssemblyInfo.cs
+/home/antigravity/EMN90909/NQSV/bindings/csharp/obj/Debug/net10.0/Nqsv.csproj.CoreCompileInputs.cache
+/home/antigravity/EMN90909/NQSV/bindings/csharp/obj/Debug/net10.0/Nqsv.sourcelink.json
+/home/antigravity/EMN90909/NQSV/bindings/csharp/bin/Debug/net10.0/Nqsv
+/home/antigravity/EMN90909/NQSV/bindings/csharp/bin/Debug/net10.0/Nqsv.deps.json
+/home/antigravity/EMN90909/NQSV/bindings/csharp/bin/Debug/net10.0/Nqsv.runtimeconfig.json
+/home/antigravity/EMN90909/NQSV/bindings/csharp/bin/Debug/net10.0/Nqsv.dll
+/home/antigravity/EMN90909/NQSV/bindings/csharp/bin/Debug/net10.0/Nqsv.pdb
+/home/antigravity/EMN90909/NQSV/bindings/csharp/obj/Debug/net10.0/Nqsv.dll
+/home/antigravity/EMN90909/NQSV/bindings/csharp/obj/Debug/net10.0/refint/Nqsv.dll
+/home/antigravity/EMN90909/NQSV/bindings/csharp/obj/Debug/net10.0/Nqsv.pdb
+/home/antigravity/EMN90909/NQSV/bindings/csharp/obj/Debug/net10.0/Nqsv.genruntimeconfig.cache
+/home/antigravity/EMN90909/NQSV/bindings/csharp/obj/Debug/net10.0/ref/Nqsv.dll

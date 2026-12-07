@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "/ImAB3neLg4=",
+  "success": true,
+  "projectFilePath": "/home/antigravity/EMN90909/NQSV/bindings/fsharp/NqsvFs.fsproj",
+  "expectedPackageFiles": [
+    "/home/antigravity/.nuget/packages/fsharp.core/10.0.115/fsharp.core.10.0.115.nupkg.sha512"
+  ],
+  "logs": []
+}

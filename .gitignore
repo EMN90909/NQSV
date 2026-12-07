@@ -1,0 +1,8 @@
+
+build/
+bindings/rust/target/
+bindings/rust/Cargo.lock
+**/__pycache__/
+*.so
+*.o
+bindings/typescript/dist/

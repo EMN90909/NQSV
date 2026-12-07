@@ -1,0 +1,15 @@
+/home/antigravity/EMN90909/NQSV/bindings/vbnet/bin/Debug/net10.0/NqsvVb
+/home/antigravity/EMN90909/NQSV/bindings/vbnet/bin/Debug/net10.0/NqsvVb.deps.json
+/home/antigravity/EMN90909/NQSV/bindings/vbnet/bin/Debug/net10.0/NqsvVb.runtimeconfig.json
+/home/antigravity/EMN90909/NQSV/bindings/vbnet/bin/Debug/net10.0/NqsvVb.dll
+/home/antigravity/EMN90909/NQSV/bindings/vbnet/bin/Debug/net10.0/NqsvVb.pdb
+/home/antigravity/EMN90909/NQSV/bindings/vbnet/obj/Debug/net10.0/NqsvVb.GeneratedMSBuildEditorConfig.editorconfig
+/home/antigravity/EMN90909/NQSV/bindings/vbnet/obj/Debug/net10.0/NqsvVb.AssemblyInfoInputs.cache
+/home/antigravity/EMN90909/NQSV/bindings/vbnet/obj/Debug/net10.0/NqsvVb.AssemblyInfo.vb
+/home/antigravity/EMN90909/NQSV/bindings/vbnet/obj/Debug/net10.0/NqsvVb.vbproj.CoreCompileInputs.cache
+/home/antigravity/EMN90909/NQSV/bindings/vbnet/obj/Debug/net10.0/NqsvVb.sourcelink.json
+/home/antigravity/EMN90909/NQSV/bindings/vbnet/obj/Debug/net10.0/NqsvVb.dll
+/home/antigravity/EMN90909/NQSV/bindings/vbnet/obj/Debug/net10.0/refint/NqsvVb.dll
+/home/antigravity/EMN90909/NQSV/bindings/vbnet/obj/Debug/net10.0/NqsvVb.pdb
+/home/antigravity/EMN90909/NQSV/bindings/vbnet/obj/Debug/net10.0/NqsvVb.genruntimeconfig.cache
+/home/antigravity/EMN90909/NQSV/bindings/vbnet/obj/Debug/net10.0/ref/NqsvVb.dll
