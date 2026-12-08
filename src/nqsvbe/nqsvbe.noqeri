@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: 0BSD
+module nqsv.nqsvbe
+
+// Pure Noqeri validator and header inspector for NQSVB001, NQSVB002, and NQSVBE01 (inside NQNX G1).
+
+function rd_u16(b: []u8, off: usize): u16 {
+    return (b[off] as u16) | ((b[off + (1 as usize)] as u16) << (8 as u16))
+}
+
+function rd_u32(b: []u8, off: usize): u32 {
+    return (b[off] as u32) |
+           ((b[off + (1 as usize)] as u32) << (8 as u32)) |
+           ((b[off + (2 as usize)] as u32) << (16 as u32)) |
+           ((b[off + (3 as usize)] as u32) << (24 as u32))
+}
+
+function rd_u64(b: []u8, off: usize): u64 {
+    let v: u64 = 0 as u64
+    let i: usize = 0 as usize
+    while i < (8 as usize) {
+        v = v | ((b[off + i] as u64) << ((i * (8 as usize)) as u64))
+        i = i + (1 as usize)
+    }
+    return v
+}
+
+export function nqsvbe_validate_container(buf: []u8): i32 {
+    // 1. Check NQSVB001 compat
+    if len(buf) >= (12 as usize) &&
+       buf[0] == (78 as u8) && buf[1] == (81 as u8) && buf[2] == (83 as u8) && buf[3] == (86 as u8) &&
+       buf[4] == (66 as u8) && buf[5] == (48 as u8) && buf[6] == (48 as u8) && buf[7] == (49 as u8) {
+        let sl: u32 = rd_u32(buf, 8 as usize)
+        if sl == (0 as u32) || (12 as usize) + (sl as usize) > len(buf) { return -5 }
+        return 1
+    }
+    // 2. Check NQSVB002 optimized block binary
+    if len(buf) >= (28 as usize) &&
+       buf[0] == (78 as u8) && buf[1] == (81 as u8) && buf[2] == (83 as u8) && buf[3] == (86 as u8) &&
+       buf[4] == (66 as u8) && buf[5] == (48 as u8) && buf[6] == (48 as u8) && buf[7] == (50 as u8) {
+        let sl: u64 = rd_u32(buf, 8 as usize) as u64
+        let dl: u64 = rd_u32(buf, 12 as usize) as u64
+        let il: u64 = rd_u32(buf, 16 as usize) as u64
+        let pl: u64 = rd_u64(buf, 20 as usize)
+        if (28 as u64) + sl + dl + il + pl > (len(buf) as u64) { return -5 }
+        return 2
+    }
+    // 3. Check NQSVBE01 inside NQNX G1 container (schema_id = 0x4E515345 "NQSE")
+    if len(buf) < (64 as usize) { return -5 }
+    if buf[0] != (78 as u8) || buf[1] != (81 as u8) || buf[2] != (78 as u8) || buf[3] != (88 as u8) {
+        return -5
+    }
+    let ver: u16 = rd_u16(buf, 4 as usize)
+    let hdr_sz: u16 = rd_u16(buf, 6 as usize)
+    let schema_id: u32 = rd_u32(buf, 16 as usize)
+    if ver != (1 as u16) || hdr_sz != (64 as u16) || schema_id != (1313952581 as u32) { return -5 }
+    let sec_cnt: u64 = rd_u32(buf, 20 as usize) as u64
+    let dir_off: u64 = rd_u64(buf, 24 as usize)
+    let dir_bytes: u64 = rd_u64(buf, 32 as usize)
+    let pay_off: u64 = rd_u64(buf, 40 as usize)
+    let pay_bytes: u64 = rd_u64(buf, 48 as usize)
+    let expected_hash: u64 = rd_u64(buf, 56 as usize)
+    if dir_off != (64 as u64) || dir_bytes != sec_cnt * (32 as u64) { return -5 }
+    if pay_off < dir_off + dir_bytes || pay_off + pay_bytes > (len(buf) as u64) { return -5 }
+    let h: u64 = 1469598103934665603 as u64
+    let prime: u64 = 1099511628211 as u64
+    let p: usize = pay_off as usize
+    let end: usize = (pay_off + pay_bytes) as usize
+    while p < end {
+        h = (h ^ (buf[p] as u64)) * prime
+        p = p + (1 as usize)
+    }
+    if h != expected_hash { return -5 }
+    return 3
+}

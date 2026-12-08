@@ -31,3 +31,11 @@ Draft v0.1.1, reference API and sidecar syntax may evolve. No claim of general s
 
 ## Native reference implementation (0.1.1)
 This implementation currently validates lexical numeric tokens rather than materializing binary64 values. It supports ASCII field/record separators, caller-owned buffers and byte-offset checkpoints. The v1 serialized sidecar, automatic parallel orchestration, and general typed converter are not yet implemented in the native port. The CLI enables quotes explicitly for string conversion. JSON examples describe profiles; native callers pass explicit flags and types.
+
+## NQSVB002 & NQSVBE01 binary containers
+- **NQSVB001 (legacy compatibility)**: 8-byte magic `"NQSVB001"`, JSON schema length, fixed-width per-column frames. Preserved cleanly for backward compatibility.
+- **NQSVB002 (optimized block binary)**: 8-byte magic `"NQSVB002"` + section headers for binary schema/stats, dictionary table, block index, and adaptive column blocks.
+- **NQSVBE01 (extreme compression inside NQNX G1 container)**: Wraps schema (`0x200`), string/prefix dictionaries (`0x201`), Anchor block & column min/max/null index (`0x202`), adaptive encoded payload (`0x203`), and SHA-256 + FNV-1a-64 integrity (`0x204`) inside the 64-byte NQNX G1 container (`schema_id = 0x4E515345` `"NQSE"`).
+- **14 Adaptive Lossless Per-Column Encodings** (automatically selected per column per block by minimum output bytes): Raw (`0`), Constant (`1`), Arithmetic Sequence (`2`), RLE (`3`), Adaptive Bitpack (`4`), ZigZag Bitpack (`5`), Delta Bitpack (`6`), Delta-of-Delta Bitpack (`7`), Dictionary Bitpack (`8`), Prefix String (`9`), Lossless Float XOR / Byte-Stream Split (`10`), Sparse Index (`11`), Natural-Language Zstandard/Brotli (`12`), Template Row (`13`).
+- **Runtime Integration**: Leash bounded decoder arena (`nqsvbe_arena_t`), Swarm persistent pthread worker pool (`nqsvbe_pool_t`), Etch specialized bit-width unpackers, Anchor block/row range & column-pruning decoder (`nqsvbe_decode_range`), Core Compute HW detection, and direct zero-intermediate buffer output into NANAA (`nqsvbe_decode_columns`, `nqsvbe_extract_tensor_f32`).
+

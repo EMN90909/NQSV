@@ -33,3 +33,31 @@ def validate(path, compiler="noqeri"):
 
 def convert(source, destination, source_format, target_format, compiler="noqeri"):
     subprocess.run([compiler, "nqsv-convert", source_format, target_format, str(source), str(destination)], check=True)
+
+if _LIB:
+    _LIB.nqsvbe_detect_hw.argtypes = []
+    _LIB.nqsvbe_detect_hw.restype = ctypes.c_uint32
+    _LIB.nqsvbe_enc_name.argtypes = [ctypes.c_int]
+    _LIB.nqsvbe_enc_name.restype = ctypes.c_char_p
+
+def detect_hw() -> int:
+    return _LIB.nqsvbe_detect_hw() if _LIB else 0
+
+def default_nanaa_cli() -> str:
+    root = pathlib.Path(__file__).resolve().parents[3]
+    for cand in [
+        root / "NANAA" / "build" / "bin" / "nanaa",
+        root / "NANAA" / "build-noqeri" / "nanaa-noqeri",
+    ]:
+        if cand.exists():
+            return str(cand)
+    return str(root / "NANAA" / "build" / "bin" / "nanaa")
+
+def validate_with_nanaa(path, cli=None) -> str:
+    exe = str(cli or default_nanaa_cli())
+    p = pathlib.Path(path)
+    sub = "parse-nqsvbe" if p.suffix in (".nqsvbe", ".nqsvb") else "parse-nqsv"
+    res = subprocess.run([exe, sub, str(p)], check=True, capture_output=True, text=True)
+    return res.stdout
+
+

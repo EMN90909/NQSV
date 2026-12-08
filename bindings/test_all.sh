@@ -3,7 +3,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-cc -std=c11 -O3 -march=native -shared -fPIC bindings/c/nqsv.c -o bindings/c/libnqsv.so
+cc -std=c11 -O3 -march=native -shared -fPIC bindings/c/nqsv.c bindings/c/nqsvbe.c -lbrotlienc -lbrotlidec -lpthread -ldl -o bindings/c/libnqsv.so
 export LD_LIBRARY_PATH="$ROOT/bindings/c:${LD_LIBRARY_PATH:-}"
 
 cc -std=c11 -O2 -Ibindings/c bindings/c/test_nqsv.c bindings/c/libnqsv.so -Wl,-rpath,"$ROOT/bindings/c" -o /tmp/nqsv_c_test && /tmp/nqsv_c_test
