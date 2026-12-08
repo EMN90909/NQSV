@@ -1525,9 +1525,9 @@ static int parse_container_view(const uint8_t *buf, size_t len, DecView *v) {
     p += 2; /* flags */
     v->cols = (DecColSchema *)calloc(v->ncols, sizeof(DecColSchema));
     for (uint32_t c = 0; c < v->ncols; ++c) {
-        if (p + 2 > end) { free(v->cols); return -1; }
+        if (p + 2 > end) { free(v->cols); v->cols = NULL; return -1; }
         uint16_t nl = rd16(p); p += 2;
-        if (p + nl + 27 > end) { free(v->cols); return -1; }
+        if (p + nl + 27 > end) { free(v->cols); v->cols = NULL; return -1; }
         p += nl;
         v->cols[c].type = (nqsv_col_type_t)*p++;
         v->cols[c].nullable = *p++;
@@ -1537,10 +1537,12 @@ static int parse_container_view(const uint8_t *buf, size_t len, DecView *v) {
         v->cols[c].nulls = rd64(p); p += 8;
     }
 
-    if (!idx_p || idx_l < 4) { free(v->cols); return -1; }
+    if (!idx_p || idx_l < 4) { free(v->cols); v->cols = NULL; return -1; }
     const uint8_t *ip = idx_p, *iend = idx_p + idx_l;
     v->num_blocks = rd32(ip); ip += 4;
+    if ((uint64_t)v->num_blocks * (32ULL + v->ncols) > (uint64_t)(iend - ip)) { free(v->cols); v->cols = NULL; return -1; }
     v->blocks = (DecBlockEntry *)calloc(v->num_blocks ? v->num_blocks : 1, sizeof(DecBlockEntry));
+    uint64_t sum_rows = 0;
     for (uint32_t b = 0; b < v->num_blocks; ++b) {
         size_t need = 8 + 4 + 8 + 4 + 8 + v->ncols;
         if ((size_t)(iend - ip) < need) { free(v->cols); free(v->blocks); return -1; }
@@ -1550,9 +1552,15 @@ static int parse_container_view(const uint8_t *buf, size_t len, DecView *v) {
         v->blocks[b].pay_len = rd32(ip); ip += 4;
         v->blocks[b].hash = rd64(ip); ip += 8;
         ip += v->ncols;
-        if (v->blocks[b].pay_off + v->blocks[b].pay_len > v->pay_len) {
-            free(v->cols); free(v->blocks); return -1;
+        if (v->blocks[b].row_count == 0 ||
+            v->blocks[b].first_row != sum_rows ||
+            v->blocks[b].row_count > v->row_count - sum_rows ||
+            v->blocks[b].pay_off + v->blocks[b].pay_len > v->pay_len) {
+            free(v->cols); v->cols = NULL;
+            free(v->blocks); v->blocks = NULL;
+            return -1;
         }
+        sum_rows += v->blocks[b].row_count;
     }
     return 0;
 }
