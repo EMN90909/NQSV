@@ -59,7 +59,9 @@ static void test_1m_dataset(void) {
     double enc_b2_ms = now_ms() - t0;
 
     t0 = now_ms();
-    assert(nqsvbe_encode_columns(cols, 4, N, 1000000, NQSV_BIN_NQSVBE01, &be, &le, &se) == 0);
+    assert(nqsvbe_encode_columns_ex(cols, 4, N, 1000000, NQSV_BIN_NQSVBE01,
+                                    NQSVBE_EFFORT_EXTREME, &be, &le, &se) == 0);
+    assert(se.compression_effort == NQSVBE_EFFORT_EXTREME);
     double enc_be_ms = now_ms() - t0;
 
     printf("=== 1,000,000-Record Synthetic Dataset ===\n");

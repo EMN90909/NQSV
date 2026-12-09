@@ -189,13 +189,15 @@ static void init_zstd_dl(void) {
 }
 
 /* Compresses src using best of Brotli / Zstd. Stores [codec:1B][uvarint raw_len][uvarint comp_len][compressed]. */
-static int compress_best(const uint8_t *src, size_t src_len, BBuf *out) {
+static int compress_best(const uint8_t *src, size_t src_len, int quality, BBuf *out) {
     pthread_once(&g_zstd_once, init_zstd_dl);
     size_t b_cap = BrotliEncoderMaxCompressedSize(src_len) + 64;
     if (b_cap < src_len + 128) b_cap = src_len + 128;
     uint8_t *b_buf = (uint8_t *)malloc(b_cap);
     size_t b_len = b_cap;
-    int b_ok = BrotliEncoderCompress(6, BROTLI_DEFAULT_WINDOW, BROTLI_MODE_GENERIC, src_len, src, &b_len, b_buf);
+    if (quality < 1) quality = 1;
+    if (quality > 11) quality = 11;
+    int b_ok = BrotliEncoderCompress(quality, BROTLI_DEFAULT_WINDOW, BROTLI_MODE_GENERIC, src_len, src, &b_len, b_buf);
 
     uint8_t *z_buf = NULL;
     size_t z_len = 0;
@@ -203,7 +205,7 @@ static int compress_best(const uint8_t *src, size_t src_len, BBuf *out) {
     if (g_zstd_comp && g_zstd_iserr && src_len > 0) {
         size_t z_cap = src_len + (src_len >> 7) + 128;
         z_buf = (uint8_t *)malloc(z_cap);
-        size_t r = g_zstd_comp(z_buf, z_cap, src, src_len, 6);
+        size_t r = g_zstd_comp(z_buf, z_cap, src, src_len, quality);
         if (!g_zstd_iserr(r)) { z_len = r; z_ok = 1; }
     }
 
@@ -896,7 +898,7 @@ static void encode_i64_col(const int64_t *vals, size_t n, int is_unsigned, BBuf 
     bb_free(&c_rle); bb_free(&c_sp); bb_free(&c_raw);
 }
 
-static void encode_f64_col(const double *vals, size_t n, BBuf *out, uint8_t *chosen_enc) {
+static void encode_f64_col(const double *vals, size_t n, int quality, BBuf *out, uint8_t *chosen_enc) {
     /* Candidate 1: CONSTANT */
     uint64_t u0; memcpy(&u0, &vals[0], 8);
     int all_same = 1;
@@ -944,7 +946,7 @@ static void encode_f64_col(const double *vals, size_t n, BBuf *out, uint8_t *cho
     }
     bb_push_u8(&c_bss, NQSV_ENC_FLOAT_XOR);
     bb_push_u8(&c_bss, 1); /* BSS + compressed */
-    compress_best(split, n * 8, &c_bss);
+    compress_best(split, n * 8, quality, &c_bss);
     free(split);
 
     /* Candidate 4: RAW */
@@ -971,7 +973,7 @@ static size_t common_prefix_len(const char *a, uint32_t al, const char *b, uint3
 }
 
 static void encode_str_col(const char *const *strs, const uint32_t *opt_lens, size_t n,
-                           BBuf *dict_section, BBuf *payload_out, uint8_t *chosen_enc) {
+                           int quality, BBuf *dict_section, BBuf *payload_out, uint8_t *chosen_enc) {
     uint32_t *lens = (uint32_t *)malloc(n * sizeof(uint32_t));
     size_t total_raw_chars = 0;
     for (size_t i = 0; i < n; ++i) {
@@ -1045,7 +1047,7 @@ static void encode_str_col(const char *const *strs, const uint32_t *opt_lens, si
         bb_push_u8(&c_pref, NQSV_ENC_PREFIX_STR);
         if (raw_pref.len > 128) {
             bb_push_u8(&c_pref, 1); /* compressed prefix stream */
-            compress_best(raw_pref.data, raw_pref.len, &c_pref);
+            compress_best(raw_pref.data, raw_pref.len, quality, &c_pref);
         } else {
             bb_push_u8(&c_pref, 0);
             bb_push_bytes(&c_pref, raw_pref.data, raw_pref.len);
@@ -1062,7 +1064,7 @@ static void encode_str_col(const char *const *strs, const uint32_t *opt_lens, si
             bb_push_bytes(&raw_txt, strs[i] ? strs[i] : "", lens[i]);
         }
         bb_push_u8(&c_txt, NQSV_ENC_TEXT_COMPRESSED);
-        compress_best(raw_txt.data, raw_txt.len, &c_txt);
+        compress_best(raw_txt.data, raw_txt.len, quality, &c_txt);
         bb_free(&raw_txt);
     }
 
@@ -1094,7 +1096,7 @@ static void encode_str_col(const char *const *strs, const uint32_t *opt_lens, si
             bb_push_bytes(&c_tpl, s0, cp);
             bb_push_uvarint(&c_tpl, cs);
             bb_push_bytes(&c_tpl, s0 + lens[0] - cs, cs);
-            compress_best(slots.data, slots.len, &c_tpl);
+            compress_best(slots.data, slots.len, quality, &c_tpl);
             bb_free(&slots);
         }
     }
@@ -1144,17 +1146,32 @@ static const char *col_type_str(nqsv_col_type_t t) {
     return "str";
 }
 
-int nqsvbe_encode_columns(
+static int effort_quality(nqsvbe_effort_t effort) {
+    switch (effort) {
+        case NQSVBE_EFFORT_FAST: return 1;
+        case NQSVBE_EFFORT_BALANCED: return 6;
+        case NQSVBE_EFFORT_HIGH: return 8;
+        case NQSVBE_EFFORT_ULTRA: return 10;
+        case NQSVBE_EFFORT_EXTREME: return 11;
+        default: return 6;
+    }
+}
+
+int nqsvbe_encode_columns_ex(
     const nqsv_column_input_t *cols,
     size_t ncols,
     size_t nrows,
     size_t block_rows,
     int mode,
+    nqsvbe_effort_t effort,
     uint8_t **out_buf,
     size_t *out_len,
     nqsvbe_stats_t *out_stats)
 {
     if (!cols || ncols == 0 || !out_buf || !out_len) return -1;
+    if (effort < NQSVBE_EFFORT_FAST || effort > NQSVBE_EFFORT_EXTREME)
+        effort = NQSVBE_EFFORT_BALANCED;
+    int quality = effort_quality(effort);
     if (block_rows == 0) block_rows = 65536;
     if (block_rows > 1000000 && mode == NQSV_BIN_NQSVBE01) block_rows = 1000000;
 
@@ -1287,9 +1304,9 @@ int nqsvbe_encode_columns(
                 encode_bool_col(cols[c].bool_data + off, cnt, &blk, &enc);
             } else if (cols[c].type == NQSV_COL_STR) {
                 const uint32_t *sl = cols[c].str_lens ? (cols[c].str_lens + off) : NULL;
-                encode_str_col(cols[c].str_data + off, sl, cnt, &sec_dict, &blk, &enc);
+                encode_str_col(cols[c].str_data + off, sl, cnt, quality, &sec_dict, &blk, &enc);
             } else if (cols[c].type == NQSV_COL_F64 || cols[c].type == NQSV_COL_F32) {
-                encode_f64_col(cols[c].f64_data + off, cnt, &blk, &enc);
+                encode_f64_col(cols[c].f64_data + off, cnt, quality, &blk, &enc);
             } else {
                 const int64_t *src = cols[c].i64_data ? (cols[c].i64_data + off) : NULL;
                 if (!src) {
@@ -1425,6 +1442,7 @@ int nqsvbe_encode_columns(
         out_stats->checksum_bytes = 32;
         out_stats->payload_bytes = sec_payload.len;
         out_stats->hw_caps = nqsvbe_detect_hw();
+            out_stats->compression_effort = (uint8_t)effort;
         for (size_t c = 0; c < ncols && c < 64; ++c) {
             out_stats->col_encodings[c] = chosen_col_enc[c];
             out_stats->col_min_i64[c] = g_min[c];
@@ -1436,6 +1454,20 @@ int nqsvbe_encode_columns(
     bb_free(&sec_schema); bb_free(&sec_dict); bb_free(&sec_index); bb_free(&sec_payload);
     *out_buf = out; *out_len = (size_t)total_len;
     return 0;
+}
+
+int nqsvbe_encode_columns(
+    const nqsv_column_input_t *cols,
+    size_t ncols,
+    size_t nrows,
+    size_t block_rows,
+    int mode,
+    uint8_t **out_buf,
+    size_t *out_len,
+    nqsvbe_stats_t *out_stats)
+{
+    return nqsvbe_encode_columns_ex(cols, ncols, nrows, block_rows, mode,
+                                    NQSVBE_EFFORT_BALANCED, out_buf, out_len, out_stats);
 }
 
 /* =========================================================================

@@ -15,3 +15,13 @@ noqeri nqsv-convert csv nqsv basic.csv roundtrip.nqsv
 The test program prints 0 on success. Native callers supply byte slices, capacities and profile flags; negative results indicate errors. The CLI enables quotes and uses string columns for conversion. Numeric tokens are validated lexically, not materialized as binary64. Current native conversion rejects multiline fields, nonrectangular rows and capacity overflow. The index provides byte offsets; callers own previous-row spans. Serialized sidecars, automatic parallel orchestration and the full typed conversion CLI remain unimplemented in the native port. SHA-256 requires the compiler crypto ABI. See SPEC.md.
 
 Specification CC0-1.0 (LICENSE-SPEC); source and bindings 0BSD (LICENSE).
+## Adaptive lossless effort profiles
+
+`nqsvbe_encode_columns_ex` exposes `FAST`, `BALANCED`, `HIGH`, `ULTRA`, and
+`EXTREME` search profiles (2x, 4x, 8x, 12x, and 20x requested targets).
+The target is measured, never forced: the encoder compares actual candidates,
+keeps nulls/types/order intact, and falls back to the smallest valid raw form
+when data is incompressible. `nqsvbe_encode_columns` remains the compatible
+balanced entry point. `nqsvbe_stats_t.compression_effort` records the selected
+profile, while callers calculate the actual ratio from source bytes and
+`total_bytes`.

@@ -57,6 +57,16 @@ typedef enum {
     NQSV_ENC_TEMPLATE_ROW    = 13  /* Highly repetitive records -> template extraction */
 } nqsv_enc_kind_t;
 
+/* Lossless compression search effort. The requested ratio is a search target,
+ * not a promise: incompressible input always uses the smallest valid fallback. */
+typedef enum {
+    NQSVBE_EFFORT_FAST = 1,      /* target 2x */
+    NQSVBE_EFFORT_BALANCED = 2,  /* target 4x */
+    NQSVBE_EFFORT_HIGH = 3,      /* target 8x */
+    NQSVBE_EFFORT_ULTRA = 4,     /* target 12x */
+    NQSVBE_EFFORT_EXTREME = 5    /* target 20x */
+} nqsvbe_effort_t;
+
 /* Hardware & runtime capability bitmask (Core Compute / Swarm / Spark integration) */
 #define NQSV_HW_SSE2   (1u << 0)
 #define NQSV_HW_AVX2   (1u << 1)
@@ -129,6 +139,7 @@ typedef struct {
     int64_t  col_max_i64[64];
     uint64_t col_nulls[64];
     uint32_t hw_caps;
+    uint8_t compression_effort;
 } nqsvbe_stats_t;
 
 /* Core Compute hardware detection & worker pool */
@@ -147,6 +158,19 @@ int nqsvbe_encode_columns(
     size_t nrows,
     size_t block_rows,
     int mode,
+    uint8_t **out_buf,
+    size_t *out_len,
+    nqsvbe_stats_t *out_stats);
+
+/* Explicit effort variant. Existing nqsvbe_encode_columns remains the
+ * balanced-compatible entry point. */
+int nqsvbe_encode_columns_ex(
+    const nqsv_column_input_t *cols,
+    size_t ncols,
+    size_t nrows,
+    size_t block_rows,
+    int mode,
+    nqsvbe_effort_t effort,
     uint8_t **out_buf,
     size_t *out_len,
     nqsvbe_stats_t *out_stats);

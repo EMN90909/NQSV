@@ -13,6 +13,7 @@ jobs:
           repository: EMN90909/Noqeri
           ref: main
           path: compiler
+      - run: sudo apt-get update && sudo apt-get install -y libbrotli-dev
       - run: cmake -S compiler -B compiler/build-nqsv -DCMAKE_BUILD_TYPE=Release -DNOQERI_GRAPHICS_PORTABLE_BUILD=ON -DNOQERI_WEB_SQL_DRIVERS=OFF
       - run: cmake --build compiler/build-nqsv --target noqeri --parallel 2
       - run: |
@@ -29,4 +30,8 @@ jobs:
       - run: |
           python3 -m py_compile bindings/python/nqsv.py
           cc -Wall -Wextra -Werror -c bindings/c/nqsv.c -o /tmp/nqsv.o
+          cc -std=c11 -O2 -Wall -Wextra -Werror -Ibindings/c \
+            tests/nqsvbe_test.c bindings/c/nqsvbe.c bindings/c/nqsv.c \
+            -lbrotlienc -lbrotlidec -ldl -lpthread -lm -o /tmp/nqsvbe_test
+          /tmp/nqsvbe_test
           rustc --crate-type lib bindings/rust/lib.rs -o /tmp/libnqsv.rlib
